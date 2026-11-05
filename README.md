@@ -2,7 +2,7 @@
 
 > **Compatibility warning:** This prompt requires a specific agent runtime; [check compatibility](#compatibility-warning).
 
-> **Known issue:** Recent Claude updates (since Tuesday) changed how this prompt behaves: Claude now asks permission before calling external sites such as the Crossref API, even with auto-approval and explicit allowances. Re-creating the scheduled task worked. [Details](#compatibility-warning).
+> ⚠️ **Known issue:** Recent Claude updates (since Tuesday) changed how this prompt behaves: Claude now asks permission before calling external sites such as the Crossref API, even with auto-approval and explicit allowances. Re-creating the scheduled task worked. [Details](#compatibility-warning).
 
 A scheduled research digest. Once a weekday it sweeps twelve news sources, Hacker
 News and seven academic journals, ranks whatever clears a relevance bar into three
