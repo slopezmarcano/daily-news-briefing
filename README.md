@@ -2,6 +2,8 @@
 
 > **Compatibility warning:** This prompt requires a specific agent runtime; [check compatibility](#compatibility-warning).
 
+> **Known issue:** Recent Claude updates (since Tuesday) changed how this prompt behaves: Claude now asks permission before calling external sites such as the Crossref API, even with auto-approval and explicit allowances. Re-creating the scheduled task worked. [Details](#compatibility-warning).
+
 A scheduled research digest. Once a weekday it sweeps twelve news sources, Hacker
 News and seven academic journals, ranks whatever clears a relevance bar into three
 tiers, and writes a single self-contained HTML file.
@@ -179,3 +181,13 @@ by sandbox policy`, while the browsing layer will not hand back raw API JSON.
 The Crossref journal sweep then yields nothing, because it is the one part of
 the spec that has no non-API fallback. A refusal is the correct outcome here,
 not a bug.
+
+**Known issue: recent Claude updates (since Tuesday).** A recent Claude update
+changed how this prompt behaves: Claude now asks for permission before calling
+external sites, including the Crossref API. Toggling auto-approval, explicitly
+allowing the Crossref website and stating in the prompt that Crossref API calls
+are permitted did not help (skipping all approvals was deliberately not tried,
+for security reasons). Re-creating the scheduled news briefing from scratch got
+it working again. More updates to come. Tracked in the
+[issue tracker](https://github.com/slopezmarcano/daily-news-briefing/issues);
+see also the [Reddit discussion](https://www.reddit.com/r/ClaudeAI/comments/1x4qlei/why_has_claude_stated_asking_for_my_permission_to/).
