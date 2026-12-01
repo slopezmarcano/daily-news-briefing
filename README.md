@@ -12,6 +12,10 @@ reference implementation: it works, and the weighting is the part you would chan
 
 `field-scan-prompt.txt` is the whole thing. Paste it into a scheduled task (in Claude for example). 
 
+For the background and motivation, see the blog post
+[A free and personalised scientific digest](https://vitaexmachina.substack.com/p/a-free-and-personalised-scientific)
+on Vita ex Machina.
+
 ## Pipeline
 
 ```mermaid
@@ -142,10 +146,108 @@ fix. The rest:
    and reads a day behind. Change the zone, and check whether your schedule still
    lands on the weekday you intend.
 4. **The journal table and the relevance bar.** This is the real work of adapting
-   it. Look up replacement ISSNs at `api.openalex.org/sources?search=<title>`,
-   which is reliable. Do not use the OpenAlex works endpoint: from this container
-   it silently ignores its filter parameter and returns the whole corpus sorted by
-   citations, which looks like a normal result list.
+   it. See [Adapting it to your domain](#adapting-it-to-your-domain) below.
+
+## Adapting it to your domain
+
+The prompt is a set of labelled paragraphs (`Relevance.`, `Cut:`, `Sources.`,
+`JOURNAL SWEEP`, `CROSSREF CALL` and so on), so you can find each part by its
+label. Most of the prompt is plumbing for dates, rate limits and HTML, and you
+can leave it alone. Six parts carry the domain. Work through them in this order,
+because each one depends on the one before it.
+
+**1. Say who you are and what you care about** (`Relevance.`)
+
+Swap the opening line for your own field and location, and replace the three
+domains with your own, in order of importance. The order sets how items are
+weighted inside a tier. It does not exclude anything, so put a domain last
+rather than leaving it out if you still want to see the strong items from it.
+Two or three domains works best. Past that, the weighting stops meaning much.
+
+> I work on single-cell genomics and ML for drug discovery, from Toronto,
+> Canada. My domains, in order of importance: oncology first, then immunology,
+> then neuroscience.
+
+Then change "Give Australian items a lift" to your own region, or delete it.
+
+**2. Redefine the tiers** (the `Rank every item` paragraph)
+
+Build, Money and Evidence fit most applied-research fields as they are. What
+you will want to change is the list inside **Build**, which is written for a
+vision and ML practitioner (GPUs, inference engines, quantisation, edge
+deployment). Replace it with the methods you would actually use: assays,
+instruments, software libraries, open datasets, whatever "something I could
+implement" means in your work. If you rename a tier, rename it everywhere: the
+stat strip, the stacked bar and the tier headings in the layout section all
+use the names.
+
+**3. Write the cut list** (`Cut:`)
+
+This is how you stop near-misses getting in, and it is the part you will keep
+editing after the first week of digests. Name the topics that keep matching on
+keywords but are no use to you. The current list (bee behaviour, insect
+evolution, palaeontology) is there because those kept turning up from the
+ScienceDaily agriculture feed. Leave the clause about press releases restating
+old papers alone, since it applies to any field.
+
+**4. Replace the daily sources** (`Sources.`)
+
+Choose listing pages that put a date on each item and that the fetch tool can
+read as plain HTML. Test every new URL by hand with the fetch tool before you
+add it. Sites that render in JavaScript, sit behind Cloudflare or come back as
+Open Graph metadata only will fail on every run. Delete the paragraphs written
+for one particular source that you have removed (`GroundCover access`,
+`ScienceDaily access`, `TechCrunch dates`, `Command Line access`, the O'Reilly
+block). If you drop O'Reilly, also remove layout item 3, the This Week in AI
+block.
+
+The **Hacker News** filter (only hardware, runtime and vulnerability stories)
+is about the software stack, not the research field. Keep it if you write code,
+and change the `Heads up` paragraph to name your own stack. Otherwise remove
+both.
+
+**5. Rebuild the journal table** (`JOURNAL SWEEP` and `CROSSREF CALL`)
+
+These rules exist because the cheap shortcuts all fail without any error:
+
+- **Six ISSNs per weekday at most.** At seven, Crossref quietly drops the filter
+  and returns its entire corpus. The prompt's sanity check will catch it, but
+  the day's journals are then lost.
+- **Look ISSNs up** at `api.openalex.org/sources?search=<title>` and confirm each
+  one at `api.crossref.org/journals/<ISSN>`. Never use the OpenAlex `works`
+  endpoint, which ignores its filter from this container. Leave a title out
+  rather than guess its ISSN.
+- **At most one high-volume title per day** (MDPI, Frontiers, PLOS and the
+  like). The fetch tool keeps only about the first 100,000 characters of a
+  response, so a busy title pushes everyone else's week out of the window.
+  Spread them across the five days.
+- **Mix the domains within each day** so that every digest has some of each,
+  and list each day's titles in domain order, most important first, because
+  that order decides what gets trimmed.
+- **Expect some titles to arrive with titles only.** Elsevier deposits no
+  abstracts, so those items show a headline and nothing else. Use the
+  per-journal cap paragraph to give your one or two most important titles a
+  cap of 3.
+- **Write out the URLs in full.** For each weekday, copy the existing `first`
+  and `retry` URLs and swap in the ISSNs. Keep the retry identical apart from
+  `rows=401`, and keep each URL under about 240 characters. Do not template
+  them: an unattended run stops for approval on any URL that is not written out
+  in the prompt.
+
+Then update the list of dropped titles, the ordering note (`List candidates in
+the order...`) and the title count wherever it appears.
+
+**6. Rename what the reader sees** (the layout section)
+
+Layout item 9 hard-codes the domain badges (`Agriculture`, `Terrestrial`,
+`Marine`, `General`). Change them to match step 1. Layout item 1 carries the
+`Field Scan` kicker and `for <your name>, <your region>`. To rename the digest,
+also change the file name rule under `Naming.`.
+
+**Before you schedule it**, run the prompt once by hand on each weekday's
+journal group, or at least on the group with the busiest titles. Read the
+footer: any `failed` entry or failed filter check points to a source or ISSN
+that needs fixing. Expect to tighten the cut list over the first week or two.
 
 ## Design notes worth keeping
 
